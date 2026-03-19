@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Recent Suggestions History</title>
+  <link rel="stylesheet" href="history.css">
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1>Recent Suggestions History</h1>
+      <div class="controls">
+        <span id="stats">0 suggestions saved</span>
+        <button id="clear-history">Clear History</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="suggestion-grid" class="suggestion-grid">
+      <!-- Thumbnails will be injected here -->
+    </div>
+    <div id="empty-state" class="hidden">
+      <p>No suggestions stored yet. Browse YouTube to collect some!</p>
+    </div>
+  </main>
+
+  <script src="history.js"></script>
+</body>
+</html>
