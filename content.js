@@ -113,44 +113,80 @@ function injectSidebarLink() {
   if (!isContextValid()) return;
   if (document.getElementById('recent-suggestions-link')) return;
 
-  // Attempt to inject into the FIRST guide section (usually Home/Shorts/Subscriptions)
-  const sections = querySelectorAllShadow('ytd-guide-section-renderer');
-  if (sections.length === 0) return;
+  // 1. Find a reference entry to clone (History or Subscriptions)
+  const entries = querySelectorAllShadow('ytd-guide-entry-renderer');
+  let anchorEntry = null;
 
-  const firstSectionItems = sections[0].querySelector('#items');
-  if (!firstSectionItems) return;
+  for (const entry of entries) {
+    const text = entry.innerText || "";
+    if (text.includes('History') || text.includes('Subscriptions')) {
+      anchorEntry = entry;
+      if (text.includes('History')) break; 
+    }
+  }
 
-  const newItem = document.createElement('ytd-guide-entry-renderer');
+  if (!anchorEntry || !anchorEntry.parentNode) return;
+
+  // 2. Clone the entry to inherit all of YouTube's complex styling
+  const newItem = anchorEntry.cloneNode(true);
   newItem.id = 'recent-suggestions-link';
-  newItem.setAttribute('line-end-style', 'none');
-  newItem.className = 'style-scope ytd-guide-section-renderer';
+  
+  // YouTube specific cleanup: Remove "hidden" attributes that might have been cloned
+  newItem.removeAttribute('hidden');
+  const allHidden = newItem.querySelectorAll('[hidden]');
+  allHidden.forEach(el => el.removeAttribute('hidden'));
 
-  newItem.innerHTML = `
-    <a id="endpoint" class="yt-simple-endpoint style-scope ytd-guide-entry-renderer" href="#" title="Recent Suggestions">
-      <tp-yt-paper-item role="link" class="style-scope ytd-guide-entry-renderer" tabindex="0">
-        <yt-icon class="guide-icon style-scope ytd-guide-entry-renderer">
-          <span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
-            <div style="width: 100%; height: 100%; display: block; fill: currentcolor;">
-              <svg viewBox="0 0 24 24" focusable="false" style="pointer-events: none; display: inherit; width: 100%; height: 100%;">
-                <path d="M14.97,16.95L12,15.1l-2.97,1.85l0.71-3.35L7.2,11.33l3.41-0.29L12,7.92l1.39,3.12l3.41,0.29l-2.54,2.27L14.97,16.95z M12,3 C6.1,3,1.4,7.7,1.4,13.5S6.1,24,11.9,24s10.5-4.7,10.5-10.5S17.7,3,11.9,3 M12,2c6.08,0,11,4.92,11,11s-4.92,11-11,11 S1,19.08,1,13S5.92,2,12,2L12,2z" fill="currentColor"></path>
-              </svg>
-            </div>
-          </span>
-        </yt-icon>
-        <yt-formatted-string class="title style-scope ytd-guide-entry-renderer">Recent Suggestions</yt-formatted-string>
-      </tp-yt-paper-item>
-    </a>
-  `;
+  // 3. Update the text
+  const titleEl = newItem.querySelector('.title, yt-formatted-string, #endpoint .title');
+  if (titleEl) {
+    titleEl.innerText = 'Recent Suggestions';
+    titleEl.removeAttribute('hidden');
+  }
 
-  newItem.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    safeSendMessage({ action: "openHistory" });
-  });
+  // 4. Update the icon
+  // We look for the span or div inside the yt-icon that actually holds the path
+  const iconContainer = newItem.querySelector('yt-icon');
+  if (iconContainer) {
+    iconContainer.removeAttribute('hidden');
+    iconContainer.innerHTML = `
+      <span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
+        <div style="width: 100%; height: 100%; display: block; fill: currentcolor;">
+          <svg viewBox="0 0 24 24" focusable="false" style="pointer-events: none; display: inherit; width: 100%; height: 100%;">
+            <path d="M14.97,16.95L12,15.1l-2.97,1.85l0.71-3.35L7.2,11.33l3.41-0.29L12,7.92l1.39,3.12l3.41,0.29l-2.54,2.27L14.97,16.95z M12,3 C6.1,3,1.4,7.7,1.4,13.5S6.1,24,11.9,24s10.5-4.7,10.5-10.5S17.7,3,11.9,3 M12,2c6.08,0,11,4.92,11,11s-4.92,11-11,11 S1,19.08,1,13S5.92,2,12,2L12,2z" fill="currentColor"></path>
+          </svg>
+        </div>
+      </span>
+    `;
+  }
 
-  // Put it after Subscriptions (usually the 3rd item)
-  firstSectionItems.appendChild(newItem);
-  console.log("YouTube Suggestion History: Injected into sidebar.");
+  // 5. Clean up extra elements that might cause issues
+  const extras = newItem.querySelectorAll('.guide-entry-badge, #newness-dot, .guide-entry-count, yt-img-shadow');
+  extras.forEach(e => e.remove());
+
+  // 6. Handle Clicks and Styling
+  const link = newItem.querySelector('a');
+  if (link) {
+    link.href = 'javascript:void(0)'; // Better than removing href for CSS purposes
+    link.style.display = 'block';
+    link.style.width = '100%';
+    
+    // Ensure the paper-item is visible
+    const paperItem = newItem.querySelector('tp-yt-paper-item');
+    if (paperItem) {
+      paperItem.style.display = 'flex';
+      paperItem.removeAttribute('hidden');
+    }
+
+    newItem.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      safeSendMessage({ action: "openHistory" });
+    });
+  }
+
+  // 7. Inject into the DOM
+  anchorEntry.parentNode.insertBefore(newItem, anchorEntry.nextSibling);
+  console.log("YouTube Suggestion History: Cloned and injected sidebar link.");
 }
 
 // --- INITIALIZATION ---
