@@ -1,21 +1,29 @@
 // history.js
 
+let allSuggestions = [];
+
 document.addEventListener('DOMContentLoaded', () => {
   loadSuggestions();
 
   document.getElementById('clear-history').addEventListener('click', clearHistory);
+  document.getElementById('search-bar').addEventListener('input', (e) => {
+    filterSuggestions(e.target.value);
+  });
 });
 
 async function loadSuggestions() {
   const data = await chrome.storage.local.get({ suggestions: [] });
-  const suggestions = data.suggestions;
+  allSuggestions = data.suggestions;
+  renderGrid(allSuggestions);
+}
 
+function renderGrid(suggestions) {
   const grid = document.getElementById('suggestion-grid');
   const emptyState = document.getElementById('empty-state');
   const stats = document.getElementById('stats');
 
   grid.innerHTML = '';
-  stats.innerText = `${suggestions.length} suggestions saved`;
+  stats.innerText = `${suggestions.length} items shown`;
 
   if (suggestions.length === 0) {
     emptyState.classList.remove('hidden');
@@ -32,6 +40,15 @@ async function loadSuggestions() {
   });
 }
 
+function filterSuggestions(query) {
+  const q = query.toLowerCase();
+  const filtered = allSuggestions.filter(s => 
+    s.title.toLowerCase().includes(q) || 
+    s.channel.toLowerCase().includes(q)
+  );
+  renderGrid(filtered);
+}
+
 function createSuggestionCard(item) {
   const a = document.createElement('a');
   a.className = 'suggestion-card';
@@ -43,7 +60,7 @@ function createSuggestionCard(item) {
 
   a.innerHTML = `
     <div class="thumbnail-container">
-      <img src="${item.thumbnail}" alt="${item.title}" loading="lazy">
+      <img src="${item.thumbnail}" alt="${item.title}" loading="lazy" onerror="this.src='icons/icon128.png'">
     </div>
     <div class="video-info">
       <h3 class="video-title" title="${item.title}">${item.title}</h3>
@@ -58,6 +75,7 @@ function createSuggestionCard(item) {
 async function clearHistory() {
   if (confirm('Are you sure you want to clear all saved suggestion history?')) {
     await chrome.storage.local.set({ suggestions: [] });
-    loadSuggestions();
+    allSuggestions = [];
+    renderGrid([]);
   }
 }

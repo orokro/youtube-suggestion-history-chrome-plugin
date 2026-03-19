@@ -159,7 +159,6 @@ const debounceScrape = debounce(scrapeSuggestions, 2000);
 
 const mainObserver = new MutationObserver(() => {
   if (isContextValid()) {
-    injectSidebarLink();
     debounceScrape();
   }
 });
@@ -168,9 +167,16 @@ mainObserver.observe(document.body, { childList: true, subtree: true });
 
 window.addEventListener('scroll', debounceScrape);
 window.addEventListener('yt-navigate-finish', () => {
-  injectSidebarLink();
   setTimeout(scrapeSuggestions, 2000);
 });
+
+// Robust Sidebar Injection Loop
+// YouTube is a heavy SPA; we need to keep checking if our link is there
+setInterval(() => {
+  if (isContextValid() && !document.getElementById('recent-suggestions-link')) {
+    injectSidebarLink();
+  }
+}, 2000);
 
 // Indicator UI
 const indicator = document.createElement('div');

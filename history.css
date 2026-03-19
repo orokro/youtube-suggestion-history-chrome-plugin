@@ -49,6 +49,22 @@ h1 {
   gap: 20px;
 }
 
+#search-bar {
+  background: #121212;
+  border: 1px solid #333;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  width: 300px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#search-bar:focus {
+  border-color: #3ea6ff;
+}
+
 #stats {
   color: var(--secondary-text);
   font-size: 14px;
